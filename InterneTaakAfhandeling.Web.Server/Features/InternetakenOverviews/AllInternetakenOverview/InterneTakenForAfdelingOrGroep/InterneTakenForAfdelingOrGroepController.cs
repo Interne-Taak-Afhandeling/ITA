@@ -14,8 +14,6 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public class InterneTakenForAfdelingOrGroepController(
     IInterneTakenOverzichtService interneTakenOverzichtService,
-    IContactverzoekAutorisatieGuardService contactverzoekAutorisatieGuardService,
-    ITAUser user,
     ILogger<InterneTakenForAfdelingOrGroepController> logger)
     : Controller
 {
@@ -27,11 +25,11 @@ public class InterneTakenForAfdelingOrGroepController(
 
     [ProducesResponseType(typeof(InterneTakenOverviewResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ContactverzoekAccess(AccessTarget.AfdelingOfGroep)]
     [HttpGet("afdelingen-groepen")]
     public async Task<IActionResult> GetAfdelingenGroepenOverzicht(
         [FromQuery] AfdelingenGroepenOverzichtQuery queryParameters)
     {
-        await contactverzoekAutorisatieGuardService.GuardAgainstGeenToegangTotAfdelingOfGroepAsync(queryParameters.NaamActor, user);
 
         try
         {
@@ -64,7 +62,7 @@ public class InterneTakenForAfdelingOrGroepController(
     }
 }
 
-public class AfdelingenGroepenOverzichtQuery : InterneTakenOverviewQueryParameters
+public class AfdelingenGroepenOverzichtQuery : InterneTakenOverviewQueryParameters, IAfdelingOfGroepRequest
 {
     public required string NaamActor { get; set; }
     public bool Afgerond { get; set; }

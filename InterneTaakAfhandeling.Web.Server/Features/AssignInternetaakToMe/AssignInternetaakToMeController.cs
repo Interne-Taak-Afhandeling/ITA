@@ -16,7 +16,6 @@ namespace InterneTaakAfhandeling.Web.Server.Features.AssignInternetaakToMe
         ITAUser user,
         ILogboekService logboekService,
         IInternetaakGuardService internetaakGuardService,
-        IContactverzoekAutorisatieGuardService contactverzoekAutorisatieGuardService,
         ILogger<AssignInternetaakToMeController> logger) : Controller
     {
         private readonly IAssignInternetaakToMeService _AssignInternetakenService = AssignInternetakenService;
@@ -28,10 +27,10 @@ namespace InterneTaakAfhandeling.Web.Server.Features.AssignInternetaakToMe
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ContactverzoekAccess(AccessTarget.Internetaak)]
         [HttpPost("{internetaakId}/aan-mij-toewijzen")]
         public async Task<IActionResult> AssignInternetakenAsync([FromRoute] Guid internetaakId)
         {
-            await contactverzoekAutorisatieGuardService.GuardAgainstGeenLidVanAfdelingOfGroepAsync(internetaakId, _user);
             await _internetaakGuardService.GuardAgainstVerwerktAsync(internetaakId);
 
             try

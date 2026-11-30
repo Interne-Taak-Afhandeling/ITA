@@ -20,15 +20,13 @@ public class CreateKlantContactController : Controller
 
 
     private readonly IInternetaakGuardService _internetaakGuardService;
-    private readonly IContactverzoekAutorisatieGuardService _contactverzoekAutorisatieGuardService;
 
     public CreateKlantContactController(
         ITAUser user,
         ICreateKlantContactService createKlantContactService,
         ILogger<CreateKlantContactController> logger,
         ILogboekService logboekService,
-        IInternetaakGuardService internetaakGuardService,
-        IContactverzoekAutorisatieGuardService contactverzoekAutorisatieGuardService)
+        IInternetaakGuardService internetaakGuardService)
     {
         _user = user ?? throw new ArgumentNullException(nameof(user));
         _createKlantContactService = createKlantContactService ??
@@ -36,17 +34,16 @@ public class CreateKlantContactController : Controller
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _logboekService = logboekService ?? throw new ArgumentNullException(nameof(logboekService));
         _internetaakGuardService = internetaakGuardService ?? throw new ArgumentNullException(nameof(internetaakGuardService));
-        _contactverzoekAutorisatieGuardService = contactverzoekAutorisatieGuardService ?? throw new ArgumentNullException(nameof(contactverzoekAutorisatieGuardService));
     }
 
     [ProducesResponseType(typeof(RelatedKlantcontactResult), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ITAException), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ContactverzoekAccess(AccessTarget.Internetaak)]
     [HttpPost("add-klantcontact")] //todo refactor, route should be api/klantcontacten/[klantcontactUuid]/klantcontacten
     public async Task<IActionResult> CreateRelatedKlantcontact([FromBody] CreateRelatedKlantcontactRequestModel request)
     {
-        await _contactverzoekAutorisatieGuardService.GuardAgainstGeenLidVanAfdelingOfGroepAsync(request.InterneTaakId, _user);
         await _internetaakGuardService.GuardAgainstVerwerktAsync(request.InterneTaakId);
         await _internetaakGuardService.GuardAgainstKlantcontactNietGerelateerdAsync(request.InterneTaakId, request.AanleidinggevendKlantcontactUuid);
 

@@ -1,6 +1,7 @@
 ﻿using InterneTaakAfhandeling.Common.Exceptions;
 using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi;
 using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi.Models;
+using InterneTaakAfhandeling.Web.Server.Guards;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,6 +20,7 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InterneTaakDetails
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ContactverzoekAccess(AccessTarget.InternetaakNummer)]
         [HttpGet("{internetaakNummer}")]
         public async Task<IActionResult> Get([FromRoute] string internetaakNummer)
         {
@@ -52,6 +54,7 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InterneTaakDetails
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ContactverzoekAccess(AccessTarget.KlantcontactNummer)]
         [HttpGet("by-klantcontact/{nummer}")]
         public async Task<IActionResult> GetByKlantcontactNummer([FromRoute] string nummer)
         {

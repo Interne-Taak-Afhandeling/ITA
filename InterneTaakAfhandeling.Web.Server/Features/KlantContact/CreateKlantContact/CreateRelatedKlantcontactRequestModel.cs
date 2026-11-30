@@ -1,8 +1,9 @@
-﻿using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi.Models;
+﻿using InterneTaakAfhandeling.Web.Server.Guards;
+using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi.Models;
 
 namespace InterneTaakAfhandeling.Web.Server.Features.KlantContact.CreateKlantContact
 {
-    public class CreateRelatedKlantcontactRequestModel
+    public class CreateRelatedKlantcontactRequestModel : IContactverzoekRequest
     {
         public required KlantcontactRequest KlantcontactRequest { get; set; }
         public Guid AanleidinggevendKlantcontactUuid { get; set; }

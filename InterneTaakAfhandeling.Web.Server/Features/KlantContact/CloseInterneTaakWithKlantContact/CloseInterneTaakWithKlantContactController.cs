@@ -20,7 +20,6 @@ public class CloseInterneTaakWithKlantContactController(
     ILogger<CloseInterneTaakWithKlantContactController> logger,
     IOpenKlantApiClient openKlantApiClient,
     IInternetaakGuardService internetaakGuardService,
-    IContactverzoekAutorisatieGuardService contactverzoekAutorisatieGuardService,
     ILogboekService logboekService) : Controller
 {
     private readonly ICreateKlantContactService _createKlantContactService =
@@ -44,10 +43,10 @@ public class CloseInterneTaakWithKlantContactController(
     [ProducesResponseType(typeof(ITAException), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ContactverzoekAccess(AccessTarget.Internetaak)]
     [HttpPost("close-with-klantcontact")] //todo: refactor to "HttpPost("[internetaakUuid]/close-with-klantcontact)" and consider making it a PUT
     public async Task<IActionResult> CreateRelatedKlantcontact([FromBody] RequestModel request)
     {
-        await contactverzoekAutorisatieGuardService.GuardAgainstGeenLidVanAfdelingOfGroepAsync(request.InterneTaakId, _user);
         await _internetaakGuardService.GuardAgainstVerwerktAsync(request.InterneTaakId);
         await _internetaakGuardService.GuardAgainstKlantcontactNietGerelateerdAsync(request.InterneTaakId, request.AanleidinggevendKlantcontactUuid);
 

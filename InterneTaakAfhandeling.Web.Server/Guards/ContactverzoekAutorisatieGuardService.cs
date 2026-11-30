@@ -100,6 +100,43 @@ public class ContactverzoekAutorisatieGuardService(
         throw new GeenToegangException(GeenToegangMessage);
     }
 
+    public async Task GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakNummerAsync(string internetaakNummer, ITAUser user)
+    {
+        if (user.HasFunctioneelBeheerderAccess)
+        {
+            return;
+        }
+
+        var internetaken = await internetaakService.QueryInterneTakenAsync(new InterneTaakQuery { Nummer = internetaakNummer });
+
+        // Nothing to protect when the nummer matches no single interne taak: the caller reports "not found".
+        if (internetaken is not { Count: 1 })
+        {
+            return;
+        }
+
+        await GuardAgainstGeenLidVanAfdelingOfGroepAsync(internetaken[0], user);
+    }
+
+    public async Task GuardAgainstGeenLidVanAfdelingOfGroepVoorKlantcontactNummerAsync(string klantcontactNummer, ITAUser user)
+    {
+        if (user.HasFunctioneelBeheerderAccess)
+        {
+            return;
+        }
+
+        var internetaken = await internetaakService.QueryInterneTakenAsync(new InterneTaakQuery { Klantcontact__Nummer = klantcontactNummer });
+
+        // No match: "not found". More than one match: the caller reports the ambiguity (a conflict). Neither exposes
+        // the content of an interne taak.
+        if (internetaken is not { Count: 1 })
+        {
+            return;
+        }
+
+        await GuardAgainstGeenLidVanAfdelingOfGroepAsync(internetaken[0], user);
+    }
+
     public async Task GuardAgainstGeenToegangTotAfdelingOfGroepAsync(string afdelingOfGroepNaam, ITAUser user)
     {
         if (user.HasFunctioneelBeheerderAccess)

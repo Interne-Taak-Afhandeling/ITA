@@ -25,6 +25,19 @@ public interface IContactverzoekAutorisatieGuardService
     Task GuardAgainstGeenLidVanAfdelingOfGroepVoorKlantcontactAsync(Guid klantcontactId, ITAUser user);
 
     /// <summary>
+    /// Same rule as above, for callers that only have the nummer of the interne taak. Looks the interne taak up by nummer.
+    /// When the nummer matches no single interne taak there is nothing to authorize, so the guard passes and the
+    /// caller reports "not found".
+    /// </summary>
+    Task GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakNummerAsync(string internetaakNummer, ITAUser user);
+
+    /// <summary>
+    /// Same rule as above, for callers that only have the nummer of the aanleidinggevend klantcontact of the interne taak.
+    /// When that does not match exactly one interne taak the guard passes (not found, or ambiguous: the caller reports it).
+    /// </summary>
+    Task GuardAgainstGeenLidVanAfdelingOfGroepVoorKlantcontactNummerAsync(string klantcontactNummer, ITAUser user);
+
+    /// <summary>
     /// Throws <see cref="InterneTaakAfhandeling.Common.Exceptions.GeenToegangException"/> if the user is not
     /// a functioneel beheerder and does not belong to the requested afdeling or groep (used for the worklist per afdeling/groep).
     /// </summary>

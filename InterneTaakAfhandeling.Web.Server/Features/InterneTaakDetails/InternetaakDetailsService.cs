@@ -3,8 +3,6 @@ using InterneTaakAfhandeling.Common.Services.Internetaken;
 using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi.Models;
 using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi;
 using InterneTaakAfhandeling.Common.ApiClients.ZakenApi;
-using InterneTaakAfhandeling.Web.Server.Authentication;
-using InterneTaakAfhandeling.Web.Server.Guards;
 
 namespace InterneTaakAfhandeling.Web.Server.Features.InterneTaakDetails
 {
@@ -17,8 +15,6 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InterneTaakDetails
     public class InternetaakDetailsService(
         IOpenKlantApiClient openKlantApiClient,
         IZakenApiClient zakenApiClient,
-        IContactverzoekAutorisatieGuardService contactverzoekAutorisatieGuardService,
-        ITAUser user,
         PartijIdentificatorConfig partijIdentificatorConfig,
         IInternetaakService internetaakService,
         ILogger<InternetaakDetailsService> logger) : IInternetaakDetailsService
@@ -44,8 +40,6 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InterneTaakDetails
             }
 
             var interntaak = internetaken.Single();
-
-            await contactverzoekAutorisatieGuardService.GuardAgainstGeenLidVanAfdelingOfGroepAsync(interntaak, user);
 
             await EnrichWithZaakAsync(interntaak);
             await EnrichBetrokkenenWithPartijDigitaleAdressenAsync(interntaak);
@@ -82,8 +76,6 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InterneTaakDetails
             }
 
             var interntaak = internetaken.Single();
-
-            await contactverzoekAutorisatieGuardService.GuardAgainstGeenLidVanAfdelingOfGroepAsync(interntaak, user);
 
             await EnrichWithZaakAsync(interntaak);
             await EnrichBetrokkenenWithPartijDigitaleAdressenAsync(interntaak);

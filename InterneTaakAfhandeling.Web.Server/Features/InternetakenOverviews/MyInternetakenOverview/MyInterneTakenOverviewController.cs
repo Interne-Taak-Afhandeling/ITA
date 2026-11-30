@@ -1,4 +1,5 @@
 ﻿using InterneTaakAfhandeling.Web.Server.Authentication;
+using InterneTaakAfhandeling.Web.Server.Guards;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +16,7 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.MyInt
 
         [ProducesResponseType(typeof(List<MyInterneTaakOverviewItem>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ContactverzoekAccessNotRequired("Result is scoped to the logged-in user")]
         [HttpGet("aan-mij-toegewezen")]
         public async Task<IActionResult> GetInternetaken([FromQuery] bool afgerond)
         {
