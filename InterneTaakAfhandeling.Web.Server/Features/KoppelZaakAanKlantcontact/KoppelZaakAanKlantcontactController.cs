@@ -54,17 +54,13 @@ public class KoppelZaakAanKlantcontactController : Controller
     [ProducesResponseType(typeof(KoppelZaakAanKlantcontactResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ContactverzoekAccess(AccessTarget.Internetaak)]
     public async Task<IActionResult> KoppelZaakAanKlantcontact([FromBody] KoppelZaakAanKlantcontactRequest request)
     {
-        if (!Guid.TryParse(request.InternetaakId, out var internetaakGuid))
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Ongeldige aanvraag",
-                Detail = "InternetaakId is geen geldig UUID",
-                Status = StatusCodes.Status400BadRequest
-            });
-
-        await _internetaakGuardService.GuardAgainstVerwerktAsync(internetaakGuid);
+        await _internetaakGuardService.GuardAgainstVerwerktAsync(request.InternetaakId);
+        await _internetaakGuardService.GuardAgainstKlantcontactNietGerelateerdAsync(
+            request.InternetaakId, request.AanleidinggevendKlantcontactUuid);
 
         try
         {
@@ -109,17 +105,6 @@ public class KoppelZaakAanKlantcontactController : Controller
                     Detail = $"Geen klantcontact gevonden met UUID: {request.AanleidinggevendKlantcontactUuid}",
                     Status = StatusCodes.Status404NotFound
                 });
-            // validating internetaak is related to klant contact 
-            var isInternetaakRelatedToKlantContact = aanleidinggevendKlantcontact?.LeiddeTotInterneTaken?
-                .Where(x => x.Uuid == request.InternetaakId).Any();
-            if (isInternetaakRelatedToKlantContact == false)
-                return NotFound(new ProblemDetails
-                {
-                    Title = "Internetaak niet gerelateerd aan klantcontact",
-                    Detail = $"Internetaak is niet gekoppeld aan klantcontact met UUID: {request.AanleidinggevendKlantcontactUuid}",
-                    Status = StatusCodes.Status409Conflict
-                });
-
 
             var onderwerpobject =
                 await KoppelZaakAanOnderwerpobject(aanleidinggevendKlantcontact, zaak.Uuid, request.InternetaakId);
@@ -163,7 +148,7 @@ public class KoppelZaakAanKlantcontactController : Controller
 
 
     private async Task<Onderwerpobject> KoppelZaakAanOnderwerpobject(Klantcontact klantcontact, string zaakUuid,
-        string internetaakId)
+        Guid internetaakId)
     {
         _logger.LogInformation("Koppelen zaak aan klantcontact met UUID: {SafeKlantcontactUuid}", klantcontact.Uuid);
 
@@ -221,7 +206,7 @@ public class KoppelZaakAanKlantcontactController : Controller
 
             var modifiedKlantContact = await _openKlantApiClient.UpdateOnderwerpobjectAsync(bestaandZaakOnderwerpobject.Uuid.Value, request);
             await _logboekService.LogContactRequestAction(KnownContactAction.CaseModified(zaakUuid, _user),
-                Guid.Parse(internetaakId));
+                internetaakId);
             return modifiedKlantContact;
         }
         else
@@ -234,7 +219,7 @@ public class KoppelZaakAanKlantcontactController : Controller
             var linkedKlantContact = await _openKlantApiClient.CreateOnderwerpobjectAsync(request);
 
             await _logboekService.LogContactRequestAction(KnownContactAction.CaseLinked(zaakUuid, _user),
-                Guid.Parse(internetaakId));
+                internetaakId);
 
             return linkedKlantContact;
         }
@@ -266,12 +251,14 @@ public class KoppelZaakAanKlantcontactController : Controller
 
 }
 
-public class KoppelZaakAanKlantcontactRequest
+public class KoppelZaakAanKlantcontactRequest : IContactverzoekRequest
 {
     public required string ZaakIdentificatie { get; set; }
     public required Guid AanleidinggevendKlantcontactUuid { get; set; }
 
-    public required string InternetaakId { get; set; }
+    public required Guid InternetaakId { get; set; }
+
+    Guid IContactverzoekRequest.InterneTaakId => InternetaakId;
 }
 
 public class KoppelZaakAanKlantcontactResult

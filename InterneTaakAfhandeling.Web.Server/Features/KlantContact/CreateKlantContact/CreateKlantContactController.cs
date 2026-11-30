@@ -39,10 +39,13 @@ public class CreateKlantContactController : Controller
     [ProducesResponseType(typeof(RelatedKlantcontactResult), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ITAException), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ContactverzoekAccess(AccessTarget.Internetaak)]
     [HttpPost("add-klantcontact")] //todo refactor, route should be api/klantcontacten/[klantcontactUuid]/klantcontacten
     public async Task<IActionResult> CreateRelatedKlantcontact([FromBody] CreateRelatedKlantcontactRequestModel request)
     {
         await _internetaakGuardService.GuardAgainstVerwerktAsync(request.InterneTaakId);
+        await _internetaakGuardService.GuardAgainstKlantcontactNietGerelateerdAsync(request.InterneTaakId, request.AanleidinggevendKlantcontactUuid);
 
         try
         {

@@ -1,6 +1,7 @@
 ﻿using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi;
 using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi.Models;
 using InterneTaakAfhandeling.Web.Server.Authentication;
+using InterneTaakAfhandeling.Web.Server.Guards;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -24,10 +25,12 @@ public class InterneTakenForAfdelingOrGroepController(
 
     [ProducesResponseType(typeof(InterneTakenOverviewResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ContactverzoekAccess(AccessTarget.AfdelingOfGroep)]
     [HttpGet("afdelingen-groepen")]
     public async Task<IActionResult> GetAfdelingenGroepenOverzicht(
         [FromQuery] AfdelingenGroepenOverzichtQuery queryParameters)
     {
+
         try
         {
             var query = new InterneTaakQuery
@@ -59,7 +62,7 @@ public class InterneTakenForAfdelingOrGroepController(
     }
 }
 
-public class AfdelingenGroepenOverzichtQuery : InterneTakenOverviewQueryParameters
+public class AfdelingenGroepenOverzichtQuery : InterneTakenOverviewQueryParameters, IAfdelingOfGroepRequest
 {
     public required string NaamActor { get; set; }
     public bool Afgerond { get; set; }

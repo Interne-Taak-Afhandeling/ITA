@@ -1,7 +1,5 @@
-﻿using InterneTaakAfhandeling.Common.Services.Klantcontacten;
-using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi;
-using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi.Models;
-using InterneTaakAfhandeling.Web.Server.Authentication;
+using InterneTaakAfhandeling.Common.Services.Klantcontacten;
+using InterneTaakAfhandeling.Web.Server.Guards;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -26,9 +24,12 @@ namespace InterneTaakAfhandeling.Web.Server.Features.KlantcontactenOverview
 
         [ProducesResponseType(typeof(ContactmomentenResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ContactverzoekAccess(AccessTarget.Klantcontact)]
         [HttpGet("{klantcontactId}/klantcontacten")]
         public async Task<IActionResult> GetKlantcontactKeten(Guid klantcontactId)
         {
+
             try
             {
                 var response = await GetKlantcontactKetenInternal(klantcontactId);

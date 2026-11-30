@@ -28,7 +28,7 @@ namespace InterneTaakAfhandeling.Web.Server.Config
         public static IServiceCollection RegisterServices(this IServiceCollection services, IConfiguration configuration)
         {
 
-            services.AddControllers();
+            services.AddControllers(options => options.Filters.Add<ContactverzoekAccessFilter>());
             services.AddRouting(options =>
             {
                 options.LowercaseUrls = true;
