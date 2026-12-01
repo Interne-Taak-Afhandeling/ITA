@@ -68,7 +68,7 @@ public class KoppelZaakAanKlantcontactController : Controller
                 Status = StatusCodes.Status400BadRequest
             });
 
-        await _contactverzoekAutorisatieGuardService.GuardAgainstGeenLidVanAfdelingOfGroepAsync(internetaakGuid, _user);
+        await _contactverzoekAutorisatieGuardService.GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakAsync(internetaakGuid, _user);
         await _internetaakGuardService.GuardAgainstVerwerktAsync(internetaakGuid);
 
         try

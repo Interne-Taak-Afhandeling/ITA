@@ -9,13 +9,13 @@ public interface IContactverzoekAutorisatieGuardService
     /// Throws <see cref="InterneTaakAfhandeling.Common.Exceptions.GeenToegangException"/> if the user is not
     /// a functioneel beheerder and does not belong to the afdeling/groep the interne taak is assigned to.
     /// </summary>
-    Task GuardAgainstGeenLidVanAfdelingOfGroepAsync(Internetaak internetaak, ITAUser user);
+    Task GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakAsync(Internetaak internetaak, ITAUser user);
 
     /// <summary>
     /// Same rule as the overload above, for callers that only have the id of the interne taak.
     /// Loads the interne taak and its assigned actors (skipped for a functioneel beheerder).
     /// </summary>
-    Task GuardAgainstGeenLidVanAfdelingOfGroepAsync(Guid internetaakId, ITAUser user);
+    Task GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakAsync(Guid internetaakId, ITAUser user);
 
     /// <summary>
     /// Same rule as above, for callers that only have the id of a klantcontact. The user needs access to at least one

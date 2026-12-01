@@ -1,3 +1,4 @@
+using InterneTaakAfhandeling.Common.ApiClients;
 using InterneTaakAfhandeling.Common.Exceptions;
 using InterneTaakAfhandeling.Common.Helpers;
 using InterneTaakAfhandeling.Common.ApiClients.ObjectApi;
@@ -21,7 +22,7 @@ public class ContactverzoekAutorisatieGuardService(
     private const string GeenToegangMessage = "Je hebt geen toegang tot dit contactverzoek.";
     private const string GeenToegangAfdelingOfGroepMessage = "Je hebt geen toegang tot deze afdeling of groep.";
 
-    public async Task GuardAgainstGeenLidVanAfdelingOfGroepAsync(Guid internetaakId, ITAUser user)
+    public async Task GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakAsync(Guid internetaakId, ITAUser user)
     {
         if (user.HasFunctioneelBeheerderAccess)
         {
@@ -36,20 +37,25 @@ public class ContactverzoekAutorisatieGuardService(
             .Select(a => actorService.GetActorAsync(a.Uuid)));
         internetaak.ToegewezenAanActoren = [.. actoren];
 
-        await GuardAgainstGeenLidVanAfdelingOfGroepAsync(internetaak, user);
+        await GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakAsync(internetaak, user);
     }
 
-    public async Task GuardAgainstGeenLidVanAfdelingOfGroepAsync(Internetaak internetaak, ITAUser user)
+    public async Task GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakAsync(Internetaak internetaak, ITAUser user)
     {
         if (user.HasFunctioneelBeheerderAccess)
+        {
+            return;
+        }
+        
+        // Direct assignment to the loggedIn medewerker always grants access, even if no afdeling/groep is assigned
+        if (IsDirectToegewezenAanGebruiker(internetaak, user))
         {
             return;
         }
 
         var taakAfdelingenEnGroepen = GetAfdelingEnGroepNamenVanTaak(internetaak);
 
-        // Een taak zonder afdeling/groep-actor biedt geen basis voor toegang onder deze regel;
-        // impliciet toestaan zou een makkelijke bypass zijn (taak alleen aan medewerker toewijzen = voor iedereen zichtbaar).
+        // Not directly assigned to the user and no afdeling/groep actor -> no access
         if (taakAfdelingenEnGroepen.Count == 0)
         {
             logger.LogWarning(
@@ -85,7 +91,7 @@ public class ContactverzoekAutorisatieGuardService(
         {
             try
             {
-                await GuardAgainstGeenLidVanAfdelingOfGroepAsync(internetaakId, user);
+                await GuardAgainstGeenLidVanAfdelingOfGroepVoorInternetaakAsync(internetaakId, user);
                 return;
             }
             catch (GeenToegangException)
@@ -148,6 +154,21 @@ public class ContactverzoekAutorisatieGuardService(
         gebruikerNamen.Any(gebruikerNaam =>
             taakNamen.Any(taakNaam =>
                 string.Equals(taakNaam.Trim(), gebruikerNaam.Trim(), StringComparison.OrdinalIgnoreCase)));
+    
+    private static bool IsDirectToegewezenAanGebruiker(Internetaak internetaak, ITAUser user) =>
+        (internetaak.ToegewezenAanActoren ?? []).Any(actor =>
+            // Only active actors, consistent with MyInterneTakenOverviewService
+            actor.IndicatieActief == true
+            && actor.Actoridentificator is { CodeObjecttype: KnownMedewerkerIdentificators.CodeObjecttypeMedewerker } id
+            && (Matches(id, KnownMedewerkerIdentificators.EmailFromEntraId, user.Email)
+                || Matches(id, KnownMedewerkerIdentificators.EmailHandmatig, user.Email)
+                || Matches(id, KnownMedewerkerIdentificators.ObjectRegisterId, user.ObjectregisterMedewerkerId)));
+
+    private static bool Matches(Actoridentificator id, KnownMedewerkerIdentificators known, string? userValue) =>
+        !string.IsNullOrWhiteSpace(userValue)
+        && id.CodeRegister == known.CodeRegister
+        && id.CodeSoortObjectId == known.CodeSoortObjectId
+        && string.Equals(id.ObjectId?.Trim(), userValue.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static List<string> GetAfdelingEnGroepNamenVanTaak(Internetaak internetaak)
     {
