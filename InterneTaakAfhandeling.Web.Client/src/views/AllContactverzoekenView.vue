@@ -138,7 +138,7 @@ const fetchInterneTaken = async (
     pageSize,
     afgerond: afgerond.value,
     afdelingOfGroep: afdelingOfGroep.value || undefined,
-    medewerker: medewerker.value?.identificatie
+    medewerkerActoren: medewerker.value?.actorUuids
   });
 };
 
@@ -168,7 +168,9 @@ const {
 watch(currentPage, () => (pagnrCache.value = currentPage.value));
 
 // a changed filter starts at the first page again
-watch([afgerond, afdelingOfGroep, () => medewerker.value?.identificatie], () => fetchData(1));
+watch([afgerond, afdelingOfGroep, () => medewerker.value?.actorUuids.join(",")], () =>
+  fetchData(1)
+);
 
 onMounted(() => {
   fetchData();

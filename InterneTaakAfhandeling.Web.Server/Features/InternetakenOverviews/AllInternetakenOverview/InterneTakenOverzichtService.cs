@@ -11,8 +11,8 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
     public interface IInterneTakenOverzichtService
     {
         /// <param name="interneTaakQuery">Filters that OpenKlant applies, including paging.</param>
-        /// <param name="medewerkerIdentificatie">Optional objectregister identificatie of a medewerker; only contactverzoeken assigned to that medewerker are returned.</param>
-        Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTaakQuery, string? medewerkerIdentificatie = null);
+        /// <param name="medewerkerActorUuids">Optional OpenKlant actor uuids of one medewerker; only contactverzoeken assigned to one of these actors are returned.</param>
+        Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTaakQuery, IReadOnlyList<Guid>? medewerkerActorUuids = null);
     }
 
     public class InterneTakenOverzichtService : IInterneTakenOverzichtService
@@ -25,7 +25,6 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
         private readonly IKlantcontactService _klantcontactService;
         private readonly IInternetaakService  _internetaakService;
         private readonly IActorService _actorService;
-        private readonly IMedewerkerActorenService _medewerkerActorenService;
         private readonly ILogger<InterneTakenOverzichtService> _logger;
         private readonly IOpenKlantApiClient _openKlantApiClient;
 
@@ -34,7 +33,6 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
             IKlantcontactService klantcontactService,
             IInternetaakService internetaakService,
             IActorService actorService,
-            IMedewerkerActorenService medewerkerActorenService,
             ILogger<InterneTakenOverzichtService> logger,
             IOpenKlantApiClient openKlantApiClient)
         {
@@ -42,16 +40,15 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
             _klantcontactService = klantcontactService ?? throw new ArgumentNullException(nameof(klantcontactService));
             _internetaakService = internetaakService ?? throw new ArgumentNullException(nameof(internetaakService));
             _actorService = actorService ?? throw new ArgumentNullException(nameof(actorService));
-            _medewerkerActorenService = medewerkerActorenService ?? throw new ArgumentNullException(nameof(medewerkerActorenService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _openKlantApiClient = openKlantApiClient ?? throw new ArgumentNullException(nameof(openKlantApiClient));
         }
 
-        public async Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTakenQuery, string? medewerkerIdentificatie = null)
+        public async Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTakenQuery, IReadOnlyList<Guid>? medewerkerActorUuids = null)
         {
-            var internetakenResponse = string.IsNullOrWhiteSpace(medewerkerIdentificatie)
+            var internetakenResponse = medewerkerActorUuids is not { Count: > 0 }
                 ? await GetInternetakenPaginatedAsync(interneTakenQuery)
-                : await GetInternetakenForMedewerkerAsync(interneTakenQuery, medewerkerIdentificatie);
+                : await GetInternetakenForMedewerkerAsync(interneTakenQuery, medewerkerActorUuids.Distinct().ToList());
 
             var OverzichtItems = (await Task.WhenAll(internetakenResponse.Results
                 .Select(ExtendAndMapInternetaakToOverzichtItemAsync))).ToList();
@@ -65,24 +62,16 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
             };
         }
 
-        private async Task<InternetakenResponse> GetInternetakenForMedewerkerAsync(InterneTaakQuery query, string medewerkerIdentificatie)
+        private async Task<InternetakenResponse> GetInternetakenForMedewerkerAsync(InterneTaakQuery query, IReadOnlyList<Guid> actorUuids)
         {
-            var actorUuids = await _medewerkerActorenService.GetActorUuidsAsync(medewerkerIdentificatie);
-
-            switch (actorUuids.Count)
+            // let OpenKlant filter and paginate
+            if (actorUuids.Count == 1)
             {
-                // A medewerker that never had a contactverzoek has no actor in OpenKlant yet
-                case 0:
-                    return new InternetakenResponse { Results = [], Count = 0 };
-
-                // Common case: let OpenKlant filter and paginate
-                case 1:
-                    return await GetInternetakenPaginatedAsync(query with { ToegewezenAanActor__Uuid = actorUuids[0] });
-
-                // OpenKlant can only filter on one actor at a time: fetch per actor, merge and paginate here
-                default:
-                    return await GetMergedInternetakenPageAsync(query, actorUuids);
+                return await GetInternetakenPaginatedAsync(query with { ToegewezenAanActor__Uuid = actorUuids[0] });
             }
+
+            // OpenKlant can only filter on one actor at a time: fetch per actor, merge and paginate here
+            return await GetMergedInternetakenPageAsync(query, actorUuids);
         }
 
         private async Task<InternetakenResponse> GetMergedInternetakenPageAsync(InterneTaakQuery query, IReadOnlyList<Guid> actorUuids)

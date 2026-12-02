@@ -34,7 +34,7 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
                     Actoren__Naam = string.IsNullOrWhiteSpace(queryParameters.AfdelingOfGroep) ? null : queryParameters.AfdelingOfGroep
                 };
 
-                var result = await _interneTakenOverzichtService.GetInterneTakenOverzichtAsync(query, queryParameters.Medewerker);
+                var result = await _interneTakenOverzichtService.GetInterneTakenOverzichtAsync(query, queryParameters.MedewerkerActoren);
 
                 return Ok(result);
             }

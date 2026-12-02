@@ -102,7 +102,7 @@ const actorFilterState = useState<string>(props.cacheKey, "actorFilter");
 const medewerkerFilterState = useState<MedewerkerFilterValue>(props.cacheKey, "medewerkerFilter");
 
 // a changed filter starts at the first page again
-watch([actorFilterState, () => medewerkerFilterState.value?.identificatie], () => {
+watch([actorFilterState, () => medewerkerFilterState.value?.actorUuids.join(",")], () => {
   if (actorFilterState.value) {
     fetchData(1);
   }
@@ -117,7 +117,9 @@ const fetchInterneTaken = async (
     pageSize,
     naamActor: actorFilterState.value,
     afgerond: props.afgerond,
-    medewerker: props.toonMedewerkerFilter ? medewerkerFilterState.value?.identificatie : undefined
+    medewerkerActoren: props.toonMedewerkerFilter
+      ? medewerkerFilterState.value?.actorUuids
+      : undefined
   });
 };
 

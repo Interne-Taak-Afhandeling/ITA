@@ -14,10 +14,11 @@ public class InterneTakenOverviewQueryParameters
     public int PageSize { get; set; } = 20;
 
     /// <summary>
-    /// Optional objectregister identificatie of a medewerker: only show contactverzoeken assigned to this medewerker.
+    /// Optional OpenKlant actor uuids of one medewerker (a medewerker can have several actors):
+    /// only show contactverzoeken assigned to one of these actors.
     /// </summary>
-    [MaxLength(200)]
-    public string? Medewerker { get; set; }
+    [MaxLength(20)]
+    public List<Guid>? MedewerkerActoren { get; set; }
 }
 
 public class InterneTakenOverviewResponse

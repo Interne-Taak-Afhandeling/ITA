@@ -114,8 +114,8 @@ namespace InterneTaakAfhandeling.EndToEndTest.Werklijst
         //   Covered by the emptyMessage prop of AllInterneTakenTable; check manually.
         //
         // "Medewerker die in OpenKlant onder meerdere identificaties bekend is":
-        //   requires creating Entra-ID/handmatig e-mail actors for the test user next to the objectregister actor.
-        //   The merge is done server-side in InterneTakenOverzichtService; check manually.
+        //   requires creating several actors with the same name for the test user (objectregister, Entra-ID, handmatig, duplicates).
+        //   The picker groups actors by name; the merge is done server-side in InterneTakenOverzichtService; check manually.
         //
         // "Alle contactverzoeken is alleen voor de functioneel beheerder":
         //   unchanged by this feature and requires a non-admin test user (see AlleContactverzoekenAccessScenarios).

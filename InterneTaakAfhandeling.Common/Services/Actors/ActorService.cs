@@ -10,6 +10,12 @@ namespace InterneTaakAfhandeling.Common.Services.Actors
     {
         Task<Actor> GetActorAsync(string? uuid);
         Task<Actor?> QueryActorAsync(ActorQuery query);
+
+        /// <summary>
+        /// Searches actors of the given soort by (part of) their name. OpenKlant matches case-insensitive on a substring.
+        /// Inactive actors are included. Returns at most <paramref name="maxResults"/> actors.
+        /// </summary>
+        Task<IReadOnlyList<Actor>> SearchActorsByNaamAsync(string naam, SoortActor soortActor, int maxResults = 50);
     }
     
     public class ActorService : IActorService
@@ -62,6 +68,17 @@ namespace InterneTaakAfhandeling.Common.Services.Actors
             return content?.Results.FirstOrDefault();
         }
         
+        public async Task<IReadOnlyList<Actor>> SearchActorsByNaamAsync(string naam, SoortActor soortActor, int maxResults = 50)
+        {
+            var queryDictionary = HttpUtility.ParseQueryString(string.Empty);
+            queryDictionary["naam"] = naam;
+            queryDictionary["soortActor"] = soortActor.ToString();
+            queryDictionary["pageSize"] = maxResults.ToString();
+
+            var content = await _openKlantApiClient.GetAsync<ActorResponse>($"actoren?{queryDictionary}");
+            return content?.Results ?? [];
+        }
+
         private class ActorResponse
         {
             public int Count { get; set; }

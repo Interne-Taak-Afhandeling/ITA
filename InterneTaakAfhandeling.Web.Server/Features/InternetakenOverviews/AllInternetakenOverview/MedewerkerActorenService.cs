@@ -1,74 +1,40 @@
-using InterneTaakAfhandeling.Common.ApiClients;
-using InterneTaakAfhandeling.Common.ApiClients.ObjectApi;
 using InterneTaakAfhandeling.Common.ApiClients.OpenKlantApi.Models;
 using InterneTaakAfhandeling.Common.Services.Actors;
 
 namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllInternetakenOverview;
 
+/// <summary>
+/// A medewerker as known in OpenKlant. One person can have several actors (objectregister id, Entra e-mail,
+/// manually entered e-mail, duplicates); actors with the same name are grouped into one medewerker.
+/// </summary>
+public record MedewerkerActorGroep(string Naam, IReadOnlyList<Guid> ActorUuids);
+
 public interface IMedewerkerActorenService
 {
     /// <summary>
-    /// Finds every OpenKlant actor that represents the medewerker with the given objectregister identificatie.
-    /// A medewerker can be known under several identificaties: the objectregister id (doorsturen),
-    /// the e-mail address from Entra ID (login) and a manually entered e-mail address.
+    /// Searches the medewerker actors in OpenKlant by (part of) the name and groups actors that have the same name.
     /// </summary>
-    Task<IReadOnlyList<Guid>> GetActorUuidsAsync(string medewerkerIdentificatie);
+    Task<IReadOnlyList<MedewerkerActorGroep>> SearchAsync(string search);
 }
 
-public class MedewerkerActorenService(
-    IActorService actorService,
-    IObjectApiClient objectApiClient,
-    ILogger<MedewerkerActorenService> logger) : IMedewerkerActorenService
+public class MedewerkerActorenService(IActorService actorService) : IMedewerkerActorenService
 {
-    public async Task<IReadOnlyList<Guid>> GetActorUuidsAsync(string medewerkerIdentificatie)
+    private const int MaxActors = 100;
+
+    public async Task<IReadOnlyList<MedewerkerActorGroep>> SearchAsync(string search)
     {
-        var queries = new List<ActorQuery>
-        {
-            CreateQuery(KnownMedewerkerIdentificators.ObjectRegisterId, medewerkerIdentificatie)
-        };
-
-        var emails = await GetEmailAddressesAsync(medewerkerIdentificatie);
-        foreach (var email in emails)
-        {
-            queries.Add(CreateQuery(KnownMedewerkerIdentificators.EmailFromEntraId, email));
-            queries.Add(CreateQuery(KnownMedewerkerIdentificators.EmailHandmatig, email));
-        }
-
-        var actors = await Task.WhenAll(queries.Select(actorService.QueryActorAsync));
+        // IndicatieActief is deliberately not filtered: afgehandelde contactverzoeken can be assigned to actors that are no longer active.
+        var actors = await actorService.SearchActorsByNaamAsync(search.Trim(), SoortActor.medewerker, MaxActors);
 
         return actors
-            .Select(actor => Guid.TryParse(actor?.Uuid, out var uuid) ? uuid : (Guid?)null)
-            .OfType<Guid>()
-            .Distinct()
+            .Where(actor => !string.IsNullOrWhiteSpace(actor.Naam) && Guid.TryParse(actor.Uuid, out _))
+            .GroupBy(actor => Normalize(actor.Naam!), StringComparer.OrdinalIgnoreCase)
+            .Select(group => new MedewerkerActorGroep(
+                group.First().Naam!.Trim(),
+                group.Select(actor => Guid.Parse(actor.Uuid)).Distinct().ToList()))
+            .OrderBy(group => group.Naam, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
 
-    private async Task<IEnumerable<string>> GetEmailAddressesAsync(string medewerkerIdentificatie)
-    {
-        try
-        {
-            var medewerkers = await objectApiClient.GetMedewerkersByIdentificatie(medewerkerIdentificatie);
-            return medewerkers
-                .SelectMany(m => m.EmailAddresses)
-                .Where(email => !string.IsNullOrWhiteSpace(email))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
-        catch (Exception ex)
-        {
-            // Without e-mail addresses we can still filter on the objectregister actor.
-            logger.LogWarning(ex, "Kon e-mailadressen van medewerker niet ophalen uit het objectenregister");
-            return [];
-        }
-    }
-
-    // IndicatieActief is deliberately not set: afgehandelde contactverzoeken can be assigned to actors that are no longer active.
-    private static ActorQuery CreateQuery(KnownMedewerkerIdentificators identificator, string objectId) => new()
-    {
-        ActoridentificatorCodeObjecttype = identificator.CodeObjecttype,
-        ActoridentificatorCodeRegister = identificator.CodeRegister,
-        ActoridentificatorCodeSoortObjectId = identificator.CodeSoortObjectId,
-        ActoridentificatorObjectId = objectId,
-        SoortActor = SoortActor.medewerker
-    };
+    private static string Normalize(string naam) => string.Join(' ', naam.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

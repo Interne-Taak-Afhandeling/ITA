@@ -830,16 +830,13 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
         }
 
         /// <summary>
-        /// Returns the name of the current user as shown in the medewerker picker
-        /// (same rule as GET /api/medewerkers: VolledigeNaam, else voornaam + voorvoegsel + achternaam).
+        /// Returns the name of the current user's objectregister actor in OpenKlant,
+        /// as shown in the medewerker filter (which searches the OpenKlant actoren by name).
         /// </summary>
         public async Task<string> GetCurrentUserMedewerkerNaamAsync()
         {
-            var medewerker = await GetMedewerkerByEmail(Username);
-            return string.IsNullOrWhiteSpace(medewerker.VolledigeNaam)
-                ? string.Join(" ", new[] { medewerker.Voornaam, medewerker.VoorvoegselAchternaam, medewerker.Achternaam }
-                    .Where(s => !string.IsNullOrWhiteSpace(s)))
-                : medewerker.VolledigeNaam;
+            var actor = await GetOrCreateMedewerkerActor(Username);
+            return actor.Naam;
         }
 
         private async Task<Actor> GetOrCreateAfdelingActor(string afdelingName)
