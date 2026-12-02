@@ -64,5 +64,7 @@ Tonen van de Contactverzoeken die zijn toegewezen aan de ingelogde gebruiker
 Contactverzoeken filteren op medewerker
 ---------------------------------------
 **Probleem**: In de contactverzoeken overzichten kan men filteren op medewerker. Bij het intypen van (een deel van) de naam verschijnen medewerkers waaruit gekozen kan worden. Als hiervoor de actoren in OpenKlant gebruikt worden dan kan je alleen medewerkers vinden in dit filter waar daadwerkelijk contactverzoeken aan zijn toegewezen. Als het medewerker register als bron wordt gebruik (op dit moment OpenObjecten) dan kan het zijn dat er contactverzoekekn zijn die gekoppeld zijn aan een medewerker die niet meer in het medewerker register te vinden is.
+
 * Keuze: De OpenKlant actoren worden gebruikt bij het bepalen van de filteropties. 
+
 * Overwegingen: in het eerste geval verschijnen er alleen namen van medewerkers aan wie daadwerkelijk contactverzoeken zijn toegewezen. Ook contactverzoeken die zijn toegewezen aan medewerkers die niet meer in het medewerkerregister voorkomen kunnen op deze manier gevonden worden. 
