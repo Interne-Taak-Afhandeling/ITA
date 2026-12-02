@@ -12,12 +12,12 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
     /// The default E2E user is a functioneel beheerder and bypasses the check, so the 403 scenarios need a
     /// second, non-admin medewerker. Configure it with these TestSettings (user secrets or environment):
     /// <list type="bullet">
-    /// <item><c>TestSettings:TEST_MEDEWERKER_USERNAME</c> – a user WITHOUT the functioneel beheerder role. It may be a user
+    /// <item><c>TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_USERNAME</c> – a user WITHOUT the functioneel beheerder role. It may be a user
     /// that is not in the objectenregister at all; such a user must also get 403 everywhere.</item>
-    /// <item><c>TestSettings:TEST_MEDEWERKER_PASSWORD</c></item>
-    /// <item><c>TestSettings:TEST_MEDEWERKER_TOTP_SECRET</c> – optional. When set, the user logs in via Azure AD (ICATT button);
+    /// <item><c>TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD</c></item>
+    /// <item><c>TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_TOTP_SECRET</c> – optional. When set, the user logs in via Azure AD (ICATT button);
     /// otherwise via the local Keycloak username/password form.</item>
-    /// <item><c>TestSettings:TEST_MEDEWERKER_VREEMDE_AFDELING</c> – optional. Afdeling the medewerker is NOT a member of
+    /// <item><c>TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_VREEMDE_AFDELING</c> – optional. Afdeling the medewerker is NOT a member of
     /// (defaults to <c>Burgerzaken_ibz</c>)</item>
     /// </list>
     /// Without this configuration the medewerker scenarios are reported as Inconclusive; the Beheerder scenarios always run.
@@ -42,7 +42,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
         private sealed record MeResponse(bool HasFunctioneelBeheerderAccess, bool IsLoggedIn);
 
         private static string VreemdeAfdeling =>
-            Configuration["TestSettings:TEST_MEDEWERKER_VREEMDE_AFDELING"] is { Length: > 0 } naam ? naam : DefaultVreemdeAfdeling;
+            Configuration["TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_VREEMDE_AFDELING"] is { Length: > 0 } naam ? naam : DefaultVreemdeAfdeling;
 
         // ───────────────────────────── Medewerker van een andere afdeling: 403 ─────────────────────────────
 
@@ -294,14 +294,14 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
         /// </summary>
         private async Task<IAPIRequestContext> MedewerkerApiAsync()
         {
-            var username = Configuration["TestSettings:TEST_MEDEWERKER_USERNAME"];
-            var password = Configuration["TestSettings:TEST_MEDEWERKER_PASSWORD"];
+            var username = Configuration["TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_USERNAME"];
+            var password = Configuration["TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD"];
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
                 Assert.Inconclusive(
-                    "Non-admin test medewerker is not configured. Set TestSettings:TEST_MEDEWERKER_USERNAME and " +
-                    "TestSettings:TEST_MEDEWERKER_PASSWORD (and TEST_MEDEWERKER_TOTP_SECRET for an Azure AD account).");
+                    "Non-admin test medewerker is not configured. Set TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_USERNAME and " +
+                    "TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD (and TEST_NON_BEHEERDER_MEDEWERKER_TOTP_SECRET for an Azure AD account).");
             }
 
             var baseUrl = Configuration["TestSettings:TEST_BASE_URL"] ?? "https://ita.test.icatt.nl";
@@ -332,7 +332,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
             await using var loginContext = await Browser.NewContextAsync(new() { BaseURL = baseUrl });
             var loginPage = await loginContext.NewPageAsync();
 
-            var totpSecret = Configuration["TestSettings:TEST_MEDEWERKER_TOTP_SECRET"];
+            var totpSecret = Configuration["TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_TOTP_SECRET"];
             if (!string.IsNullOrEmpty(totpSecret))
             {
                 s_medewerkerOtpHelper ??= new UniqueOtpHelper(totpSecret);
@@ -353,7 +353,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
             Assert.IsNotNull(me, "/api/me should return the logged-in user");
             Assert.IsTrue(me.IsLoggedIn, "The medewerker should be logged in");
             Assert.IsFalse(me.HasFunctioneelBeheerderAccess,
-                $"TEST_MEDEWERKER_USERNAME '{username}' has the functioneel beheerder role; these tests need a user without it");
+                $"TEST_NON_BEHEERDER_MEDEWERKER_USERNAME '{username}' has the functioneel beheerder role; these tests need a user without it");
 
             await Step("Verify the medewerker is not a member of the 'other' afdeling");
             // A medewerker that is not in the objectenregister belongs to no afdeling/groep. This endpoint then fails
@@ -365,7 +365,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
 
             Assert.IsFalse(
                 eigenAfdelingenEnGroepen.Any(n => string.Equals(n.Trim(), VreemdeAfdeling.Trim(), StringComparison.OrdinalIgnoreCase)),
-                $"The medewerker is a member of '{VreemdeAfdeling}'. Set TestSettings:TEST_MEDEWERKER_VREEMDE_AFDELING " +
+                $"The medewerker is a member of '{VreemdeAfdeling}'. Set TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_VREEMDE_AFDELING " +
                 "to an afdeling the medewerker does not belong to.");
 
             return new MedewerkerSessie(await loginContext.StorageStateAsync());

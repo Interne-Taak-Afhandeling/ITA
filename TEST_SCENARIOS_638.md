@@ -176,7 +176,7 @@ Implemented. The tests call the API directly with the session of a non-admin med
 | 403 for a user not in the Objectregister | R9 |
 | Beheerder keeps access | FB on CV-B, W8 |
 
-Configuration: `TestSettings:TEST_MEDEWERKER_USERNAME` and `TestSettings:TEST_MEDEWERKER_PASSWORD` (a user without the functioneel beheerder role). `TEST_MEDEWERKER_TOTP_SECRET` is optional; without it the user logs in through the Keycloak form. `TEST_MEDEWERKER_VREEMDE_AFDELING` defaults to `Burgerzaken_ibz`. Without the medewerker settings these tests report Inconclusive.
+Configuration: `TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_USERNAME` and `TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD` (a user without the functioneel beheerder role). `TEST_NON_BEHEERDER_MEDEWERKER_TOTP_SECRET` is optional; without it the user logs in through the Keycloak form. `TEST_NON_BEHEERDER_MEDEWERKER_VREEMDE_AFDELING` defaults to `Burgerzaken_ibz`. Without the medewerker settings these tests report Inconclusive.
 
 The "allowed" scenarios for a non-admin medewerker (own afdeling, groep, direct assignment, W1/W3/W4/W7) are **not** covered by E2E. They were tested manually on the deployed branch, and the rule behind them is covered by the unit tests.
 

@@ -38,8 +38,8 @@ jobs:
           "TestSettings:TEST_PASSWORD": "${{ secrets.PLAYWRIGHT_PASSWORD_NEW_ENVIRONMENT }}"
           "TestSettings:TEST_TOTP_SECRET": ${{ secrets.PLAYWRIGHT_TOTP_SECRET_NEW_ENVIRONMENT }}
           # Non-admin medewerker for the afdeling/groep authorization tests (#638)
-          "TestSettings:TEST_MEDEWERKER_USERNAME": ${{ secrets.TEST_MEDEWERKER_USERNAME }}
-          "TestSettings:TEST_MEDEWERKER_PASSWORD": "${{ secrets.TEST_MEDEWERKER_PASSWORD }}"
+          "TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_USERNAME": ${{ secrets.TEST_NON_BEHEERDER_MEDEWERKER_USERNAME }}
+          "TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD": "${{ secrets.TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD }}"
           "TestSettings:TEST_BASE_URL": ${{ secrets.PLAYWRIGHT_BASE_URL_NEW_ENVIRONMENT }}
           "TestSettings:OpenKlantApi:BaseUrl": ${{ secrets.PLAYWRIGHT_OPENKLANTAPI_BASEURL_NEW_ENVIRONMENT }}
           "TestSettings:OpenKlantApi:ApiKey": ${{ secrets.PLAYWRIGHT_OPENKLANTAPI_APIKEY_NEW_ENVIRONMENT }}
