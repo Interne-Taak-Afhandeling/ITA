@@ -10,11 +10,17 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
 {
     public interface IInterneTakenOverzichtService
     {
-        Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTaakQuery);
+        /// <param name="interneTaakQuery">Filters that OpenKlant applies, including paging.</param>
+        /// <param name="medewerkerActorUuids">Optional OpenKlant actor uuids of one medewerker; only contactverzoeken assigned to one of these actors are returned.</param>
+        Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTaakQuery, IReadOnlyList<Guid>? medewerkerActorUuids = null);
     }
 
     public class InterneTakenOverzichtService : IInterneTakenOverzichtService
     {
+        // Used when a medewerker is known under several actors and the lists have to be merged in memory.
+        private const int MergePageSize = 100;
+        private const int MaxMergePages = 10;
+
         private readonly IUrgentieBerekenService _urgentieBerekenService;
         private readonly IKlantcontactService _klantcontactService;
         private readonly IInternetaakService  _internetaakService;
@@ -38,9 +44,11 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
             _openKlantApiClient = openKlantApiClient ?? throw new ArgumentNullException(nameof(openKlantApiClient));
         }
 
-        public async Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTakenQuery)
-        {                   
-            var internetakenResponse = await GetInternetakenPaginatedAsync(interneTakenQuery);
+        public async Task<InterneTakenOverviewResponse> GetInterneTakenOverzichtAsync(InterneTaakQuery interneTakenQuery, IReadOnlyList<Guid>? medewerkerActorUuids = null)
+        {
+            var internetakenResponse = medewerkerActorUuids is not { Count: > 0 }
+                ? await GetInternetakenPaginatedAsync(interneTakenQuery)
+                : await GetInternetakenForMedewerkerAsync(interneTakenQuery, medewerkerActorUuids.Distinct().ToList());
 
             var OverzichtItems = (await Task.WhenAll(internetakenResponse.Results
                 .Select(ExtendAndMapInternetaakToOverzichtItemAsync))).ToList();
@@ -52,6 +60,75 @@ namespace InterneTaakAfhandeling.Web.Server.Features.InternetakenOverviews.AllIn
                 Previous = internetakenResponse.Previous,
                 Results = OverzichtItems
             };
+        }
+
+        private async Task<InternetakenResponse> GetInternetakenForMedewerkerAsync(InterneTaakQuery query, IReadOnlyList<Guid> actorUuids)
+        {
+            // let OpenKlant filter and paginate
+            if (actorUuids.Count == 1)
+            {
+                return await GetInternetakenPaginatedAsync(query with { ToegewezenAanActor__Uuid = actorUuids[0] });
+            }
+
+            // OpenKlant can only filter on one actor at a time: fetch per actor, merge and paginate here
+            return await GetMergedInternetakenPageAsync(query, actorUuids);
+        }
+
+        private async Task<InternetakenResponse> GetMergedInternetakenPageAsync(InterneTaakQuery query, IReadOnlyList<Guid> actorUuids)
+        {
+            var perActor = await Task.WhenAll(actorUuids.Select(uuid => GetAllInternetakenForActorAsync(query, uuid)));
+
+            var merged = perActor
+                .SelectMany(x => x)
+                .DistinctBy(x => x.Uuid)
+                .OrderByDescending(x => x.ToegewezenOp)
+                .ToList();
+
+            var page = query.Page ?? 1;
+            var pageSize = query.PageSize ?? 20;
+
+            // Same behaviour as OpenKlant: a page beyond the last page is a 404
+            if (page > 1 && (page - 1) * pageSize >= merged.Count)
+            {
+                throw new HttpRequestException("Page not found", null, System.Net.HttpStatusCode.NotFound);
+            }
+
+            return new InternetakenResponse
+            {
+                Count = merged.Count,
+                Next = page * pageSize < merged.Count ? $"?page={page + 1}" : null,
+                Previous = page > 1 ? $"?page={page - 1}" : null,
+                Results = merged.Skip((page - 1) * pageSize).Take(pageSize).ToList()
+            };
+        }
+
+        private async Task<List<Internetaak>> GetAllInternetakenForActorAsync(InterneTaakQuery query, Guid actorUuid)
+        {
+            var result = new List<Internetaak>();
+
+            for (var page = 1; page <= MaxMergePages; page++)
+            {
+                InternetakenResponse response;
+                try
+                {
+                    response = await GetInternetakenPaginatedAsync(query with { ToegewezenAanActor__Uuid = actorUuid, Page = page, PageSize = MergePageSize });
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    break;
+                }
+
+                result.AddRange(response.Results);
+
+                if (response.Next == null)
+                {
+                    return result;
+                }
+            }
+
+            _logger.LogWarning("Meer dan {Max} contactverzoeken voor actor {ActorUuid}; de lijst is afgekapt",
+                MaxMergePages * MergePageSize, actorUuid);
+            return result;
         }
 
 

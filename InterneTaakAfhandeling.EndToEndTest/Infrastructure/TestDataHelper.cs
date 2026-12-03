@@ -839,6 +839,16 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
             return actor.Naam;
         }
 
+        /// <summary>
+        /// Returns the name of the current user's objectregister actor in OpenKlant,
+        /// as shown in the medewerker filter (which searches the OpenKlant actoren by name).
+        /// </summary>
+        public async Task<string> GetCurrentUserMedewerkerNaamAsync()
+        {
+            var actor = await GetOrCreateMedewerkerActor(Username);
+            return actor.Naam;
+        }
+
         private async Task<Actor> GetOrCreateAfdelingActor(string afdelingName)
 {
     var afdeling = await GetAfdelingByName(afdelingName);
