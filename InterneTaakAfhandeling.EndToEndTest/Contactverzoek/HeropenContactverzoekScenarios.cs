@@ -115,7 +115,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
             var logbookSection = Page.Locator("ol");
             var logbookText = await logbookSection.InnerTextAsync();
 
-            var expectedActorName = Configuration["TestSettings:TEST_USERNAME"] ?? throw new InvalidOperationException("TEST_USERNAME is missing from the configuration");
+            var expectedActorName = await GetLoggedInUserNameAsync();
             Assert.IsTrue(logbookText.Contains(expectedActorName),
                 $"Logboek should contain actor name '{expectedActorName}'. Actual: '{logbookText}'");
 
