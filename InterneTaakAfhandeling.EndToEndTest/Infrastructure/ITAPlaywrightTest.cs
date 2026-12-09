@@ -551,6 +551,21 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
                 StorageStatePath = File.Exists(AuthStatePath) ? AuthStatePath : null,
             };
         }
+        private sealed record MeResponse(string Name);
+
+        /// <summary>
+        /// Returns the display name of the logged-in user, as the app records it in the logboek.
+        /// This is the name claim from the identity provider, not TEST_USERNAME (the login).
+        /// </summary>
+        protected async Task<string> GetLoggedInUserNameAsync()
+        {
+            var response = await Page.Context.APIRequest.GetAsync("/api/me");
+            var me = await response.JsonAsync<MeResponse>(new() { PropertyNameCaseInsensitive = true });
+            return me?.Name is { Length: > 0 } name
+                ? name
+                : throw new InvalidOperationException("/api/me did not return the name of the logged-in user");
+        }
+
         protected void RegisterCleanup(Func<Task> cleanupFunc)
         {
             _cleanupActions.Add(cleanupFunc);

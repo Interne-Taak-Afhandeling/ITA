@@ -428,6 +428,16 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
                 return new List<Guid> { Guid.Parse(groepActor.Uuid) };
             });
 
+        // Assigned only to the given afdeling (looked up by name in the objectenregister). Used by the
+        // afdeling/groep authorization tests (#638) to create a contactverzoek for an afdeling the
+        // test medewerker does or does not belong to.
+        public Task<(Guid ContactmomentUuid, string InternetaakNummer)> CreateContactverzoekForAfdeling(string onderwerp, string afdelingKey) =>
+            CreateContactverzoekWithActors(onderwerp, async () =>
+            {
+                var afdelingActor = await GetOrCreateAfdelingActor(afdelingKey);
+                return new List<Guid> { Guid.Parse(afdelingActor.Uuid) };
+            });
+
         public Task<(Guid ContactmomentUuid, string InternetaakNummer)> CreateContactverzoekWithUnknownOeType(string onderwerp) =>
             CreateContactverzoekWithActors(onderwerp, async () =>
             {
@@ -826,6 +836,16 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
         public async Task<string> GetCurrentUserActorNameAsync()
         {
             var actor = await GetOrCreateSubmitterActor();
+            return actor.Naam;
+        }
+
+        /// <summary>
+        /// Returns the name of the current user's objectregister actor in OpenKlant,
+        /// as shown in the medewerker filter (which searches the OpenKlant actoren by name).
+        /// </summary>
+        public async Task<string> GetCurrentUserMedewerkerNaamAsync()
+        {
+            var actor = await GetOrCreateMedewerkerActor(Username);
             return actor.Naam;
         }
 

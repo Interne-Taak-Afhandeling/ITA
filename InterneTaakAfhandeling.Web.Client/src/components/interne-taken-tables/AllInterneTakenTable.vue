@@ -8,7 +8,12 @@
         <utrecht-table-header-cell scope="col">Datum</utrecht-table-header-cell>
         <utrecht-table-header-cell scope="col">Klantnaam</utrecht-table-header-cell>
         <utrecht-table-header-cell scope="col">Onderwerp / vraag</utrecht-table-header-cell>
-        <utrecht-table-header-cell scope="col">Urgentie</utrecht-table-header-cell>
+        <utrecht-table-header-cell v-if="showUrgentie" scope="col"
+          >Urgentie</utrecht-table-header-cell
+        >
+        <utrecht-table-header-cell v-if="showAfgehandeldOp" scope="col"
+          >Afgehandeld op</utrecht-table-header-cell
+        >
         <utrecht-table-header-cell scope="col">Afdeling</utrecht-table-header-cell>
         <utrecht-table-header-cell scope="col">Behandelaar</utrecht-table-header-cell>
         <utrecht-table-header-cell scope="col">Klantcontactnummer</utrecht-table-header-cell>
@@ -20,7 +25,7 @@
 
     <utrecht-table-body>
       <utrecht-table-row v-if="interneTaken.length === 0">
-        <utrecht-table-cell colspan="8">Geen contactverzoeken gevonden</utrecht-table-cell>
+        <utrecht-table-cell colspan="8">{{ emptyMessage }}</utrecht-table-cell>
       </utrecht-table-row>
 
       <utrecht-table-row
@@ -44,8 +49,11 @@
         >
           {{ taak.onderwerp || taak.gevraagdeHandeling || "-" }}
         </utrecht-table-cell>
-        <utrecht-table-cell>
+        <utrecht-table-cell v-if="showUrgentie">
           <urgentie-badge :urgentie="taak.urgentie" />
+        </utrecht-table-cell>
+        <utrecht-table-cell v-if="showAfgehandeldOp" class="ita-no-wrap">
+          <date-time-or-nvt :date="taak.afgehandeldOp" />
         </utrecht-table-cell>
         <utrecht-table-cell class="text-truncate" :title="taak.afdelingNaam || ''">
           {{ taak.afdelingNaam || "-" }}
@@ -78,7 +86,15 @@ import DateTimeOrNvt from "../DateTimeOrNvt.vue";
 import UrgentieBadge from "../UrgentieBadge.vue";
 import type { InterneTaakOverviewItem } from "@/types/internetaken";
 
-defineProps<{ interneTaken: InterneTaakOverviewItem[] }>();
+withDefaults(
+  defineProps<{
+    interneTaken: InterneTaakOverviewItem[];
+    showUrgentie?: boolean;
+    showAfgehandeldOp?: boolean;
+    emptyMessage?: string;
+  }>(),
+  { showUrgentie: true, showAfgehandeldOp: false, emptyMessage: "Geen contactverzoeken gevonden" }
+);
 
 const { onRowMouseDown, navigateOnRowClick } = useRowNavigation();
 </script>
