@@ -1,0 +1,97 @@
+name: Playwright Tests (Ontw)
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  pull_request:
+    branches: [main, master]
+    paths: ["InterneTaakAfhandeling.EndToEndTest/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-tests-ontw
+  cancel-in-progress: false
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ./InterneTaakAfhandeling.EndToEndTest
+    env:
+      "TestSettings:TEST_USERNAME": ${{ secrets.PLAYWRIGHT_USERNAME_ONTW }}
+      "TestSettings:TEST_PASSWORD": ${{ secrets.PLAYWRIGHT_PASSWORD_ONTW }}
+      "TestSettings:TEST_TOTP_SECRET": ${{ secrets.PLAYWRIGHT_TOTP_SECRET_ONTW }}
+      "TestSettings:TEST_BASE_URL": ${{ secrets.PLAYWRIGHT_BASE_URL_ONTW }}
+      "TestSettings:OpenKlantApi:BaseUrl": ${{ secrets.PLAYWRIGHT_OPENKLANTAPI_BASEURL_ONTW }}
+      "TestSettings:OpenKlantApi:ApiKey": ${{ secrets.PLAYWRIGHT_OPENKLANTAPI_APIKEY_ONTW }}
+      "TestSettings:ObjectApi:BaseUrl": ${{ secrets.PLAYWRIGHT_OBJECTAPI_BASEURL_ONTW }}
+      "TestSettings:ObjectApi:ApiKey": ${{ secrets.PLAYWRIGHT_OBJECTAPI_APIKEY_ONTW }}
+      "TestSettings:LogBoekOptions:TypeVersion": ${{ secrets.PLAYWRIGHT_LOGBOEKOPTIONS_TYPEVERSION_ONTW }}
+      "TestSettings:LogBoekOptions:Type": ${{ secrets.PLAYWRIGHT_LOGBOEKOPTIONS_TYPE_ONTW }}
+      "TestSettings:GroepOptions:TypeVersion": ${{ secrets.PLAYWRIGHT_GROEPOPTIONS_TYPEVERSION_ONTW }}
+      "TestSettings:GroepOptions:Type": ${{ secrets.PLAYWRIGHT_GROEPOPTIONS_TYPE_ONTW }}
+      "TestSettings:AfdelingOptions:TypeVersion": ${{ secrets.PLAYWRIGHT_AFDELINGOPTIONS_TYPEVERSION_ONTW }}
+      "TestSettings:AfdelingOptions:Type": ${{ secrets.PLAYWRIGHT_AFDELINGOPTIONS_TYPE_ONTW }}
+      "TestSettings:ZakenApi:BaseUrl": ${{ secrets.PLAYWRIGHT_ZAKENAPI_BASEURL_ONTW }}
+      "TestSettings:ZakenApi:Key": ${{ secrets.PLAYWRIGHT_ZAKENAPI_APIKEY_ONTW }}
+      "TestSettings:ZakenApi:ClientId": ${{ secrets.PLAYWRIGHT_ZAKENAPI_CLIENTID_ONTW }}
+      "TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_USERNAME": ${{ secrets.TEST_NON_BEHEERDER_MEDEWERKER_USERNAME_ONTW }}
+      "TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD": ${{ secrets.TEST_NON_BEHEERDER_MEDEWERKER_PASSWORD_ONTW }}
+      "TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_TOTP_SECRET": ${{ secrets.TEST_NON_BEHEERDER_MEDEWERKER_TOTP_SECRET_ONTW }}
+      "TestSettings:TEST_NON_BEHEERDER_MEDEWERKER_VREEMDE_AFDELING": ${{ secrets.TEST_NON_BEHEERDER_MEDEWERKER_VREEMDE_AFDELING_ONTW }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required configuration
+        run: |
+          missing=0
+          for name in \
+            'TestSettings:TEST_USERNAME' \
+            'TestSettings:TEST_PASSWORD' \
+            'TestSettings:TEST_TOTP_SECRET' \
+            'TestSettings:TEST_BASE_URL' \
+            'TestSettings:OpenKlantApi:BaseUrl' \
+            'TestSettings:OpenKlantApi:ApiKey' \
+            'TestSettings:ObjectApi:BaseUrl' \
+            'TestSettings:ObjectApi:ApiKey' \
+            'TestSettings:LogBoekOptions:TypeVersion' \
+            'TestSettings:LogBoekOptions:Type' \
+            'TestSettings:GroepOptions:TypeVersion' \
+            'TestSettings:GroepOptions:Type' \
+            'TestSettings:AfdelingOptions:TypeVersion' \
+            'TestSettings:AfdelingOptions:Type' \
+            'TestSettings:ZakenApi:BaseUrl' \
+            'TestSettings:ZakenApi:Key' \
+            'TestSettings:ZakenApi:ClientId'
+          do
+            if [ -z "$(printenv "$name")" ]; then
+              echo "::error::Missing required configuration: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build
+      - name: Ensure browsers are installed
+        run: pwsh bin/Debug/net10.0/playwright.ps1 install --with-deps
+      - name: Run tests
+        run: dotnet test --settings playwright.runsettings
+      - name: Upload Playwright traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces-ontw
+          path: ./InterneTaakAfhandeling.EndToEndTest/bin/Debug/net10.0/playwright-traces
+      - name: Upload Playwright screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-screenshots-ontw
+          path: ./InterneTaakAfhandeling.EndToEndTest/bin/Debug/net10.0/screenshots/
