@@ -95,8 +95,17 @@ namespace EndToEndTest.Common.Infrastructure
                 }
             }
 
-            await _page.FillAsync("input[name='passwd']", _password);
-            await _page.ClickAsync("input[type='submit']");
+            // The Azure AD username page already contains an off-screen, aria-hidden "passwd" input
+            // (for password managers), so the wait above can succeed before the real password page
+            // is shown. Wait for the visible password field and for the submit button to be enabled
+            // again (it stays disabled while Azure AD is still processing the username).
+            var passwordInput = _page.Locator("input[name='passwd']:not(.moveOffScreen):not([aria-hidden='true'])");
+            await passwordInput.WaitForAsync(new() { Timeout = 30000 });
+            await passwordInput.FillAsync(_password);
+
+            var submitButton = _page.Locator("input[type='submit']");
+            await Expect(submitButton).ToBeEnabledAsync(new() { Timeout = 30000 });
+            await submitButton.ClickAsync();
 
             await Handle2FAAsync();
         }
