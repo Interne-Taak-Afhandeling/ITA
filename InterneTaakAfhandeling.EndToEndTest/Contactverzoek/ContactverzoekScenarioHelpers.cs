@@ -60,9 +60,12 @@ namespace InterneTaakAfhandeling.EndToEndTest.Dashboard
         // the specific <option> to attach before selecting it.
         private async Task SelectKanaalAsync(string kanaal)
         {
-            var kanaalOption = Page.Locator("#kanalen").Locator("option", new() { HasText = kanaal });
+            var kanaalSelect = Page.Locator("#kanalen");
+            var kanaalOption = kanaalSelect.Locator("option").Filter(new() { HasText = kanaal }).First;
             await kanaalOption.WaitForAsync(new() { State = WaitForSelectorState.Attached });
-            await Page.Locator("#kanalen").SelectOptionAsync(new[] { kanaal });
+            var kanaalValue = await kanaalOption.GetAttributeAsync("value");
+            Assert.IsFalse(string.IsNullOrEmpty(kanaalValue), $"No value found for kanaal '{kanaal}'");
+            await kanaalSelect.SelectOptionAsync(new[] { kanaalValue! });
         }
 
         private async Task<(Guid internetaakUuid, string internetaakNummer)> SetupAndResolveContactverzoek(string onderwerp)
