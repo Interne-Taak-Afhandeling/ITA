@@ -1110,7 +1110,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
             Guid contactmomentUuid,
             List<Guid> actorUuids)
         {
-            await OpenKlantApiClient.CreateInterneTaak(new InternetaakPostRequest
+            var created = await OpenKlantApiClient.CreateInterneTaak(new InternetaakPostRequest
             {
                 AanleidinggevendKlantcontact = new UuidObject { Uuid = contactmomentUuid },
                 GevraagdeHandeling = "terugbellen svp",
@@ -1120,8 +1120,9 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
                 Toelichting = "Test contactverzoek from ITA E2E test"
             });
 
-            Logger.LogInformation("Successfully created internetaak with nummer '{Nummer}'", nummer);
-            return nummer;
+            var storedNummer = string.IsNullOrEmpty(created?.Nummer) ? nummer : created.Nummer;
+            Logger.LogInformation("Successfully created internetaak with nummer '{Nummer}'", storedNummer);
+            return storedNummer;
         }
 
         // Zaak Operations
