@@ -67,7 +67,10 @@ function toQueryString(params: Record<string, unknown>): string {
   const searchParams = new URLSearchParams();
 
   Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
+    if (Array.isArray(value)) {
+      // repeated parameter: key=a&key=b
+      value.forEach((item) => searchParams.append(key, String(item)));
+    } else if (value !== undefined && value !== null) {
       searchParams.append(key, String(value));
     }
   });

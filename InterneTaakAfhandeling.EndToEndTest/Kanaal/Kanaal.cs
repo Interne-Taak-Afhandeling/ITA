@@ -90,7 +90,18 @@ namespace InterneTaakAfhandeling.EndToEndTest.Kanaal
             await Step($"Create new kanaal: {kanaalName}");
             await locators.KanaalToevoegenLink.ClickAsync();
             await locators.NaamTextbox.FillAsync(kanaalName);
-            await locators.OpslaanButton.ClickAsync();
+            await SaveAndWaitForResponseAsync("POST");
+        }
+
+        /// <summary>
+        /// Clicks Opslaan and waits for the save request to complete. Navigating away right after the click
+        /// aborts the in-flight request (net::ERR_ABORTED), so the change may never be stored.
+        /// </summary>
+        private async Task SaveAndWaitForResponseAsync(string method)
+        {
+            await Page.RunAndWaitForResponseAsync(
+                () => locators.OpslaanButton.ClickAsync(),
+                response => response.Request.Method == method && response.Url.Contains("/api/kanaal"));
         }
 
         private async Task DeleteKanaal(string kanaalName)
@@ -120,7 +131,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Kanaal
             await Step($"Edit kanaal from '{currentName}' to '{newName}'");
             await locators.GetKanaalLink(currentName).ClickAsync();
             await locators.NaamTextbox.FillAsync(newName);
-            await locators.OpslaanButton.ClickAsync();
+            await SaveAndWaitForResponseAsync("PUT");
         }
 
         // Test Methods

@@ -60,3 +60,11 @@ Tonen van de Contactverzoeken die zijn toegewezen aan de ingelogde gebruiker
 * Keuze: Voor nu halen we slechts de eerste pagina internetaken op per Actor en maken daar een gecombineerde lijst van. Derhalve worden alleen de eerste honderd Contactverzoeken per Actor getoond. 
 
 * Overwegingen: Dit is een voorlopige oplossing in afwachting van en uitbreiding van de api. Voor openstaande Contactverzoeken verwachten we niet dat het een probleem zal zijn. Het is onwaarschijnlijk dat iemand meer dan honderd openstaande Contactverzoeken heeft. Voor het overzicht van afgeronde Contactverzoeken is het mogelijk in de praktijk wel een beperking, maar dat is minder belangrijke data. Hoe ouder een afgerond Contactverzoek, hoe kleiner de kans dat men dat nog moet inzien. Tenslotte is de kans zeer groot dat er óók een Afdeling of Groep aan een Contactverzoek hangt (vanuit KISS bijv. wordt een contactverzoek altijd minimaal aan een Afdeling of Groep toegewezen). Daarmee zijn oudere afgeronden Contactverzoeken zeer waarschijnlijk wel in te zien via de afgesloten Contactverzoeken van die Afdeling of Groep.
+
+Contactverzoeken filteren op medewerker
+---------------------------------------
+**Probleem**: In de contactverzoeken overzichten kan men filteren op medewerker. Bij het intypen van (een deel van) de naam verschijnen medewerkers waaruit gekozen kan worden. Als hiervoor de actoren in OpenKlant gebruikt worden dan kan je alleen medewerkers vinden in dit filter waar daadwerkelijk contactverzoeken aan zijn toegewezen. Als het medewerker register als bron wordt gebruik (op dit moment OpenObjecten) dan kan het zijn dat er contactverzoekekn zijn die gekoppeld zijn aan een medewerker die niet meer in het medewerker register te vinden is.
+
+* Keuze: De OpenKlant actoren worden gebruikt bij het bepalen van de filteropties. 
+
+* Overwegingen: in het eerste geval verschijnen er alleen namen van medewerkers aan wie daadwerkelijk contactverzoeken zijn toegewezen. Ook contactverzoeken die zijn toegewezen aan medewerkers die niet meer in het medewerkerregister voorkomen kunnen op deze manier gevonden worden. 

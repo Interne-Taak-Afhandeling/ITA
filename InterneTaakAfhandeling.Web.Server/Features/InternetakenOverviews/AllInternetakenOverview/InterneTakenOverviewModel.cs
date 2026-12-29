@@ -13,6 +13,12 @@ public class InterneTakenOverviewQueryParameters
     [Range(1, 100)]
     public int PageSize { get; set; } = 20;
 
+    /// <summary>
+    /// Optional OpenKlant actor uuids of one medewerker (a medewerker can have several actors):
+    /// only show contactverzoeken assigned to one of these actors.
+    /// </summary>
+    [MaxLength(20)]
+    public List<Guid>? MedewerkerActoren { get; set; }
 }
 
 public class InterneTakenOverviewResponse

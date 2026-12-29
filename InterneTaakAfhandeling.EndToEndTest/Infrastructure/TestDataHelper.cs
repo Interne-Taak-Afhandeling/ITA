@@ -428,6 +428,16 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
                 return new List<Guid> { Guid.Parse(groepActor.Uuid) };
             });
 
+        // Assigned only to the given afdeling (looked up by name in the objectenregister). Used by the
+        // afdeling/groep authorization tests (#638) to create a contactverzoek for an afdeling the
+        // test medewerker does or does not belong to.
+        public Task<(Guid ContactmomentUuid, string InternetaakNummer)> CreateContactverzoekForAfdeling(string onderwerp, string afdelingKey) =>
+            CreateContactverzoekWithActors(onderwerp, async () =>
+            {
+                var afdelingActor = await GetOrCreateAfdelingActor(afdelingKey);
+                return new List<Guid> { Guid.Parse(afdelingActor.Uuid) };
+            });
+
         public Task<(Guid ContactmomentUuid, string InternetaakNummer)> CreateContactverzoekWithUnknownOeType(string onderwerp) =>
             CreateContactverzoekWithActors(onderwerp, async () =>
             {
@@ -829,6 +839,16 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
             return actor.Naam;
         }
 
+        /// <summary>
+        /// Returns the name of the current user's objectregister actor in OpenKlant,
+        /// as shown in the medewerker filter (which searches the OpenKlant actoren by name).
+        /// </summary>
+        public async Task<string> GetCurrentUserMedewerkerNaamAsync()
+        {
+            var actor = await GetOrCreateMedewerkerActor(Username);
+            return actor.Naam;
+        }
+
         private async Task<Actor> GetOrCreateAfdelingActor(string afdelingName)
 {
     var afdeling = await GetAfdelingByName(afdelingName);
@@ -1090,7 +1110,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
             Guid contactmomentUuid,
             List<Guid> actorUuids)
         {
-            await OpenKlantApiClient.CreateInterneTaak(new InternetaakPostRequest
+            var created = await OpenKlantApiClient.CreateInterneTaak(new InternetaakPostRequest
             {
                 AanleidinggevendKlantcontact = new UuidObject { Uuid = contactmomentUuid },
                 GevraagdeHandeling = "terugbellen svp",
@@ -1100,8 +1120,9 @@ namespace InterneTaakAfhandeling.EndToEndTest.Infrastructure
                 Toelichting = "Test contactverzoek from ITA E2E test"
             });
 
-            Logger.LogInformation("Successfully created internetaak with nummer '{Nummer}'", nummer);
-            return nummer;
+            var storedNummer = string.IsNullOrEmpty(created?.Nummer) ? nummer : created.Nummer;
+            Logger.LogInformation("Successfully created internetaak with nummer '{Nummer}'", storedNummer);
+            return storedNummer;
         }
 
         // Zaak Operations
