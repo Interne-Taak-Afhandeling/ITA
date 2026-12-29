@@ -124,7 +124,7 @@ namespace InterneTaakAfhandeling.EndToEndTest.Contactverzoek
             await Page.GetContactmomentRegistrerenTab().ClickAsync();
             await Expect(Page.GetContactOpnemenGeluktRadio()).ToBeVisibleAsync();
 
-            var kanaalOption = Page.Locator("#kanalen").Locator("option", new() { HasText = "Telefoon" });
+            var kanaalOption = Page.Locator("#kanalen option[value='Telefoon']");
             await kanaalOption.WaitForAsync(new() { State = WaitForSelectorState.Attached });
             await Page.Locator("#kanalen").SelectOptionAsync(new[] { "Telefoon" });
 
